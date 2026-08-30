@@ -20,3 +20,6 @@ core/models/
 *.zip
 *.doc
 *.docx
+问题总结.md
+rehab_system.db
+/效果图

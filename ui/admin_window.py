@@ -1,6 +1,7 @@
-from PyQt5.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QTableWidget, 
-                             QTableWidgetItem, QPushButton, QLabel, QComboBox, 
-                             QSpinBox, QDoubleSpinBox, QTextEdit, QMessageBox, QHeaderView)
+from PyQt5.QtWidgets import (QApplication, QDialog, QVBoxLayout, QHBoxLayout, QTableWidget,
+                             QTableWidgetItem, QPushButton, QLabel, QComboBox,
+                             QSpinBox, QDoubleSpinBox, QTextEdit, QMessageBox, QHeaderView,
+                             QScrollArea, QWidget)
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QFont
 from database.models import TrainingPlan
@@ -18,18 +19,32 @@ class AdminWindow(QDialog):
     
     def init_ui(self):
         self.setWindowTitle("患者管理")
-        self.setGeometry(100, 50, 1200, 700)
+        self.setMinimumSize(900, 620)
+        screen = QApplication.primaryScreen()
+        if screen:
+            available = screen.availableGeometry()
+            self.resize(min(1200, int(available.width() * 0.9)), min(760, int(available.height() * 0.88)))
+        else:
+            self.resize(1200, 700)
         
         layout = QVBoxLayout()
         
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+
+        content_widget = QWidget()
+        content_layout = QVBoxLayout()
+        content_layout.setSpacing(12)
+        content_layout.setContentsMargins(4, 4, 4, 4)
+
         title = QLabel("患者管理面板")
         title.setFont(QFont("Arial", 16, QFont.Bold))
         title.setAlignment(Qt.AlignCenter)
-        layout.addWidget(title)
+        content_layout.addWidget(title)
         
         patient_label = QLabel("患者列表:")
         patient_label.setFont(QFont("Arial", 12, QFont.Bold))
-        layout.addWidget(patient_label)
+        content_layout.addWidget(patient_label)
         
         self.patient_table = QTableWidget()
         self.patient_table.setColumnCount(5)
@@ -41,12 +56,12 @@ class AdminWindow(QDialog):
         header = self.patient_table.horizontalHeader()
         for i in range(5):
             header.setSectionResizeMode(i, QHeaderView.Stretch)
-        
-        layout.addWidget(self.patient_table)
+        self.patient_table.setMinimumHeight(240)
+        content_layout.addWidget(self.patient_table)
         
         plan_label = QLabel("为患者制定训练计划:")
         plan_label.setFont(QFont("Arial", 12, QFont.Bold))
-        layout.addWidget(plan_label)
+        content_layout.addWidget(plan_label)
         
         plan_layout = QHBoxLayout()
         
@@ -68,7 +83,7 @@ class AdminWindow(QDialog):
         self.target_score_spin.setSuffix(" 分")
         plan_layout.addWidget(self.target_score_spin)
         
-        layout.addLayout(plan_layout)
+        content_layout.addLayout(plan_layout)
         
         notes_layout = QVBoxLayout()
         notes_layout.addWidget(QLabel("备注:"))
@@ -76,7 +91,11 @@ class AdminWindow(QDialog):
         self.notes_input.setPlaceholderText("输入训练建议和注意事项...")
         self.notes_input.setMaximumHeight(80)
         notes_layout.addWidget(self.notes_input)
-        layout.addLayout(notes_layout)
+        content_layout.addLayout(notes_layout)
+
+        content_widget.setLayout(content_layout)
+        scroll_area.setWidget(content_widget)
+        layout.addWidget(scroll_area, 1)
         
         btn_layout = QHBoxLayout()
         
@@ -167,7 +186,8 @@ class AdminWindow(QDialog):
         # 创建计划查看对话框
         dialog = QDialog(self)
         dialog.setWindowTitle(f"{self.selected_patient.name} 的训练计划")
-        dialog.setGeometry(150, 100, 800, 600)
+        dialog.setMinimumSize(700, 480)
+        dialog.resize(900, 620)
         
         layout = QVBoxLayout()
         
@@ -207,6 +227,7 @@ class AdminWindow(QDialog):
         layout.addWidget(table)
         
         close_btn = QPushButton("关闭")
+        close_btn.setMinimumHeight(40)
         close_btn.clicked.connect(dialog.close)
         layout.addWidget(close_btn)
         

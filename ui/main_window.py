@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
+from PyQt5.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                              QPushButton, QLabel, QMessageBox, QGroupBox, QScrollArea)
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QFont
@@ -19,7 +19,15 @@ class MainWindow(QMainWindow):
     
     def init_ui(self):
         self.setWindowTitle(f"中风康复训练系统 - {self.user.name} ({self.user.role})")
-        self.setGeometry(100, 100, WINDOW_WIDTH, WINDOW_HEIGHT)
+        self.setMinimumSize(1000, 700)
+        screen = QApplication.primaryScreen()
+        if screen:
+            available = screen.availableGeometry()
+            width = min(WINDOW_WIDTH, int(available.width() * 0.92))
+            height = min(WINDOW_HEIGHT, int(available.height() * 0.9))
+            self.resize(width, height)
+        else:
+            self.resize(WINDOW_WIDTH, WINDOW_HEIGHT)
         
         self.central_widget = QWidget()
         self.setCentralWidget(self.central_widget)
@@ -41,6 +49,15 @@ class MainWindow(QMainWindow):
         self.central_widget.setLayout(self.main_layout)
     
     def setup_patient_ui(self, layout):
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setFrameShape(QScrollArea.NoFrame)
+
+        content_widget = QWidget()
+        content_layout = QVBoxLayout()
+        content_layout.setSpacing(15)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+
         # 显示训练计划
         plans = self.db_manager.get_patient_plans(self.user.user_id)
         if plans:
@@ -68,18 +85,18 @@ class MainWindow(QMainWindow):
                 plan_layout.addWidget(plan_widget)
             
             plan_group.setLayout(plan_layout)
-            layout.addWidget(plan_group)
+            content_layout.addWidget(plan_group)
         
         info_label = QLabel("请选择训练动作开始康复训练")
         info_label.setAlignment(Qt.AlignCenter)
-        layout.addWidget(info_label)
+        content_layout.addWidget(info_label)
         
         action_layout = QVBoxLayout()
         action_layout.setSpacing(15)
         
         for action_type, details in ACTION_STANDARDS.items():
             btn = QPushButton(f"{action_type}\n{details['description']}")
-            btn.setFixedHeight(80)
+            btn.setMinimumHeight(72)
             btn.setStyleSheet("""
                 QPushButton {
                     font-size: 16px;
@@ -94,22 +111,26 @@ class MainWindow(QMainWindow):
             btn.clicked.connect(lambda checked, a=action_type: self.start_training(a))
             action_layout.addWidget(btn)
         
-        layout.addLayout(action_layout)
-        
+        content_layout.addLayout(action_layout)
+        content_layout.addStretch()
+        content_widget.setLayout(content_layout)
+        scroll_area.setWidget(content_widget)
+        layout.addWidget(scroll_area, 1)
+
         bottom_layout = QHBoxLayout()
         
         history_btn = QPushButton("训练记录")
-        history_btn.setFixedHeight(50)
+        history_btn.setMinimumHeight(44)
         history_btn.clicked.connect(self.show_history)
         bottom_layout.addWidget(history_btn)
         
         stats_btn = QPushButton("进度统计")
-        stats_btn.setFixedHeight(50)
+        stats_btn.setMinimumHeight(44)
         stats_btn.clicked.connect(self.show_statistics)
         bottom_layout.addWidget(stats_btn)
         
         logout_btn = QPushButton("退出登录")
-        logout_btn.setFixedHeight(50)
+        logout_btn.setMinimumHeight(44)
         logout_btn.setStyleSheet("""
             QPushButton {
                 background-color: #f44336;
@@ -279,11 +300,7 @@ class MainWindow(QMainWindow):
     
     def refresh_ui(self):
         """刷新界面显示"""
-        # 清空当前布局
-        while self.main_layout.count():
-            item = self.main_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+        self._clear_layout(self.main_layout)
         
         # 重新添加欢迎标签
         welcome_label = QLabel(f"欢迎，{self.user.name}")
@@ -296,3 +313,13 @@ class MainWindow(QMainWindow):
             self.setup_patient_ui(self.main_layout)
         else:
             self.setup_doctor_ui(self.main_layout)
+
+    def _clear_layout(self, layout):
+        while layout.count():
+            item = layout.takeAt(0)
+            widget = item.widget()
+            child_layout = item.layout()
+            if widget is not None:
+                widget.deleteLater()
+            elif child_layout is not None:
+                self._clear_layout(child_layout)
