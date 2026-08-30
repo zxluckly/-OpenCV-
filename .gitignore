@@ -1,0 +1,4 @@
+.idea/vcs.xml
+*.db
+core/models/pose_iter_160000.caffemodel
+*.task
